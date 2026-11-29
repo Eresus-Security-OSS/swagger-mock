@@ -4,12 +4,16 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
+	"strconv"
 
 	"github.com/eresus-security-oss/swagger-mock/internal/config"
 	"github.com/eresus-security-oss/swagger-mock/internal/server"
 )
+
+const serveUsage = "swagger-mock serve [options] <file-path>"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -21,7 +25,7 @@ func main() {
 	case "skill":
 		fmt.Print(skill)
 	case "serve":
-		if err := serve(os.Args[2:]); err != nil {
+		if err := serve(os.Args[2:]); err != nil && err != flag.ErrHelp {
 			log.Fatal(err)
 		}
 	default:
@@ -32,21 +36,46 @@ func main() {
 
 func serve(args []string) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
-	configPath := flags.String("config", "swagger-mock.json", "path to swagger-mock.json")
-	address := flags.String("addr", "127.0.0.1:8080", "HTTP listen address")
+	host := flags.String("host", "127.0.0.1", "HTTP listen host")
+	port := flags.Int("port", 8080, "HTTP listen port")
+	address := flags.String("addr", "", "HTTP listen address (alternative to --host and --port)")
+	flags.Usage = func() {
+		fmt.Fprintln(flags.Output(), "Usage:", serveUsage)
+		flags.PrintDefaults()
+	}
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
-	cfg, err := config.Load(*configPath)
+	if flags.NArg() != 1 {
+		return fmt.Errorf("expected exactly one config file path; usage: %s", serveUsage)
+	}
+	var addrSet, hostOrPortSet bool
+	flags.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "addr":
+			addrSet = true
+		case "host", "port":
+			hostOrPortSet = true
+		}
+	})
+	if addrSet && hostOrPortSet {
+		return fmt.Errorf("--addr cannot be combined with --host or --port")
+	}
+	listenAddr := *address
+	if !addrSet {
+		listenAddr = net.JoinHostPort(*host, strconv.Itoa(*port))
+	}
+	cfg, err := config.Load(flags.Arg(0))
 	if err != nil {
 		return err
 	}
-	return http.ListenAndServe(*address, server.New(cfg))
+	return http.ListenAndServe(listenAddr, server.New(cfg))
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "Usage: swagger-mock <serve|skill> [options]")
-	fmt.Fprintln(os.Stderr, "  serve  Serve responses from swagger-mock.json")
+	fmt.Fprintln(os.Stderr, "Usage:", serveUsage)
+	fmt.Fprintln(os.Stderr, "       swagger-mock skill")
+	fmt.Fprintln(os.Stderr, "  serve  Serve responses from the specified mock config")
 	fmt.Fprintln(os.Stderr, "  skill  Print instructions for an AI agent authoring swagger-mock.json")
 }
 
