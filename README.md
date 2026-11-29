@@ -1,13 +1,23 @@
 # swagger-mock
 
-Serve deterministic mock API responses from a `swagger-mock.json` file.
+Serve deterministic mock API responses from a `swagger-mock.json` file. Reuse records across endpoints so related responses stay consistent.
+
+## Install
+
+With Go 1.26.11 or later, run this from a checkout:
+
+```sh
+go install ./cmd/swagger-mock
+```
+
+Make sure Go's binary directory (`GOBIN`, or `$(go env GOPATH)/bin` by default) is on your `PATH`.
 
 ## Quickstart
 
 From the repository root, start the users-and-orders mock:
 
 ```sh
-go run ./cmd/swagger-mock serve examples/users-orders/swagger-mock.json
+swagger-mock serve examples/users-orders/swagger-mock.json
 ```
 
 In another terminal, request the user and the order:
@@ -20,6 +30,13 @@ curl -fsS http://127.0.0.1:8080/orders/7
 The order embeds the same user returned by `/users/1`. Both responses resolve the `users/1` cache entry, so editing that entry and restarting the server changes both responses.
 
 The example pairs an [OpenAPI document](examples/users-orders/openapi.yaml) with a [mock config](examples/users-orders/swagger-mock.json). The server reads only the config.
+
+## Mock configuration
+
+- Set `version` to `1`.
+- Use `routes` to map each HTTP `method` and `path` to a JSON `response`. The optional `status` defaults to `200`.
+- Use `cache` for named JSON values. A `{"$ref":"users/1"}` object in a response or cache value resolves to the named cache entry. An optional `ttl`, such as `5m`, starts when the server starts.
+- A path template such as `/users/{id}` matches any single segment. It does not use the matched value to select a record.
 
 ## Serve options
 
