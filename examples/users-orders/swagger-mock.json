@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "cache": {
+    "users/1": { "value": { "id": 1, "name": "Ada" } },
+    "orders/7": {
+      "value": { "id": 7, "user": { "$ref": "users/1" }, "total": 24.5 }
+    }
+  },
+  "routes": [
+    { "method": "GET", "path": "/users/1", "response": { "$ref": "users/1" } },
+    { "method": "GET", "path": "/orders/7", "response": { "$ref": "orders/7" } }
+  ]
+}

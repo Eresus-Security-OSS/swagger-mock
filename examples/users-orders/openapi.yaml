@@ -1,0 +1,49 @@
+openapi: 3.0.3
+info:
+  title: Users and Orders
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /users/1:
+    get:
+      operationId: getExampleUser
+      summary: Get the example user
+      responses:
+        '200':
+          description: The example user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+  /orders/7:
+    get:
+      operationId: getExampleOrder
+      summary: Get the example order with its user
+      responses:
+        '200':
+          description: The example order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+components:
+  schemas:
+    User:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+    Order:
+      type: object
+      required: [id, user, total]
+      properties:
+        id:
+          type: integer
+        user:
+          $ref: '#/components/schemas/User'
+        total:
+          type: number
